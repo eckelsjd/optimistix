@@ -111,19 +111,20 @@ class _AbstractNewtonChord(AbstractRootFinder[Y, Out, Aux, _NewtonChordState[Y]]
     ) -> tuple[Y, _NewtonChordState[Y], Aux]:
         lower = options.get("lower")
         upper = options.get("upper")
+        linear_options = options.get("linear_options")
         del options
         if self._is_newton:
             fx, lin_fn, aux = jax.linearize(lambda _y: fn(_y, args), y, has_aux=True)
             jac = lx.FunctionLinearOperator(
                 lin_fn, jax.eval_shape(lambda: y), tags=tags
             )
-            sol = lx.linear_solve(jac, fx, self.linear_solver, throw=False)
+            sol = lx.linear_solve(jac, fx, self.linear_solver, options=linear_options, throw=False)
         else:
             fx, aux = fn(y, args)
             jac, linear_state = state.linear_state  # pyright: ignore
             linear_state = lax.stop_gradient(linear_state)
             sol = lx.linear_solve(
-                jac, fx, self.linear_solver, state=linear_state, throw=False
+                jac, fx, self.linear_solver, state=linear_state, options=linear_options, throw=False
             )
         diff = sol.value
         new_y = (y**ω - diff**ω).ω
